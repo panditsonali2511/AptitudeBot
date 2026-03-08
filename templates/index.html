@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AptitudeBot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Poppins',sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#4f46e5,#06b6d4);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.container{
+background:white;
+width:95%;
+max-width:900px;
+border-radius:20px;
+box-shadow:0 20px 40px rgba(0,0,0,0.2);
+padding:30px;
+}
+
+h1{
+text-align:center;
+color:#4f46e5;
+font-size:2.5rem;
+}
+
+.subtitle{
+text-align:center;
+color:#555;
+margin-bottom:25px;
+}
+
+.input-area{
+text-align:center;
+margin-bottom:20px;
+}
+
+.input-area input{
+padding:10px;
+width:60%;
+max-width:300px;
+border-radius:8px;
+border:1px solid #ccc;
+}
+
+.btn{
+padding:10px 15px;
+border:none;
+border-radius:8px;
+background:#4f46e5;
+color:white;
+cursor:pointer;
+margin-left:5px;
+}
+
+.logout-btn{
+background:#dc2626;
+}
+
+.topics{
+display:none;
+margin-top:20px;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:10px;
+}
+
+.topic-card{
+background:linear-gradient(135deg,#6366f1,#22d3ee);
+color:white;
+padding:12px;
+border-radius:10px;
+text-align:center;
+cursor:pointer;
+transition:0.2s;
+}
+
+.topic-card:hover{
+transform:scale(1.05);
+}
+
+.selected{
+border:3px solid black;
+}
+
+.start-btn{
+margin-top:20px;
+width:100%;
+}
+
+.welcome{
+text-align:center;
+font-weight:600;
+color:green;
+margin-bottom:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🤖 AptitudeBot</h1>
+<p class="subtitle">Sharpen your skills. Practice smart. Crack exams.</p>
+
+<div class="input-area" id="nameSection">
+<input type="text" id="studentName" placeholder="Enter your name">
+<button class="btn" onclick="saveName()">Continue</button>
+</div>
+
+<div class="welcome" id="welcomeMessage"></div>
+
+<div class="topics" id="topicsContainer"></div>
+
+<button class="btn start-btn" onclick="startQuiz()">Start Quiz</button>
+<button class="btn logout-btn" onclick="logout()">Logout</button>
+<button class="btn start-btn" onclick="openDoubt()">Ask Doubt</button>
+
+</div>
+
+<script>
+
+let selectedTopic=null;
+
+async function loadTopics(){
+
+const response=await fetch("/get_topics");
+const topics=await response.json();
+
+const container=document.getElementById("topicsContainer");
+container.innerHTML="";
+
+topics.forEach(topic=>{
+
+const div=document.createElement("div");
+div.className="topic-card";
+div.innerText=topic;
+
+div.onclick=function(){
+
+selectedTopic=topic;
+
+document.querySelectorAll(".topic-card").forEach(card=>{
+card.classList.remove("selected");
+});
+
+div.classList.add("selected");
+
+};
+
+container.appendChild(div);
+
+});
+
+}
+
+function saveName(){
+
+const name=document.getElementById("studentName").value.trim();
+
+if(!name){
+alert("Enter your name first!");
+return;
+}
+
+localStorage.setItem("aptitudeUser",name);
+
+document.getElementById("welcomeMessage").innerText=
+"Welcome "+name+"! Select a topic below.";
+
+document.getElementById("nameSection").style.display="none";
+document.getElementById("topicsContainer").style.display="grid";
+
+}
+
+function logout(){
+localStorage.removeItem("aptitudeUser");
+location.reload();
+}
+
+function startQuiz(){
+
+if(!selectedTopic){
+alert("Please select a topic first!");
+return;
+}
+
+window.location.href="/quiz?topic="+encodeURIComponent(selectedTopic);
+
+}
+
+window.onload=function(){
+
+loadTopics();
+
+const savedName=localStorage.getItem("aptitudeUser");
+
+if(savedName){
+
+document.getElementById("welcomeMessage").innerText=
+"Welcome back "+savedName+"! Select a topic.";
+
+document.getElementById("nameSection").style.display="none";
+document.getElementById("topicsContainer").style.display="grid";
+
+}
+
+}
+function openDoubt(){
+
+const doubt = prompt("Ask your doubt:");
+
+if(!doubt) return;
+
+fetch("/ask_doubt",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({question:doubt})
+})
+.then(res=>res.json())
+.then(data=>{
+alert("Answer: " + data.answer);
+});
+
+}
+
+</script>
+
+</body>
+</html>

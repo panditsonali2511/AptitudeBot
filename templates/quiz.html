@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Aptitude Quiz</title>
+
+<style>
+
+body{
+font-family:Poppins,sans-serif;
+background:linear-gradient(135deg,#4f46e5,#06b6d4);
+min-height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.container{
+background:white;
+width:90%;
+max-width:700px;
+padding:25px;
+border-radius:15px;
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+.option-btn{
+width:100%;
+padding:10px;
+margin:8px 0;
+border-radius:8px;
+border:1px solid #ddd;
+cursor:pointer;
+background:#f9fafb;
+font-size:15px;
+}
+
+.option-btn:hover{
+background:#e0e7ff;
+}
+
+.correct{
+background:#22c55e !important;
+color:white;
+}
+
+.wrong{
+background:#ef4444 !important;
+color:white;
+}
+
+#result{
+margin-top:10px;
+font-weight:bold;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2 id="quizTitle">Aptitude Quiz</h2>
+
+<div id="quizArea">
+<p>Loading questions...</p>
+</div>
+
+</div>
+
+<script>
+
+const urlParams = new URLSearchParams(window.location.search);
+const topic = urlParams.get("topic");
+
+let questions = [];
+let currentIndex = 0;
+let score = 0;
+
+document.getElementById("quizTitle").innerText = topic ? topic + " Quiz" : "Aptitude Quiz";
+
+async function loadQuestions(){
+
+if(!topic){
+document.getElementById("quizArea").innerHTML="<p>No topic selected!</p>";
+return;
+}
+
+try{
+
+const response = await fetch("/get_questions?topic=" + encodeURIComponent(topic));
+questions = await response.json();
+
+if(!questions || questions.length===0){
+document.getElementById("quizArea").innerHTML="<p>No questions found.</p>";
+return;
+}
+
+currentIndex=0;
+score=0;
+
+showQuestion();
+
+}catch(err){
+
+document.getElementById("quizArea").innerHTML="<p>Error loading questions.</p>";
+console.error(err);
+
+}
+
+}
+
+function showQuestion(){
+
+const quizArea=document.getElementById("quizArea");
+
+if(currentIndex>=questions.length){
+
+quizArea.innerHTML=`
+<h3>Quiz Completed 🎉</h3>
+<p>Your Score: ${score}/${questions.length}</p>
+<br>
+<a href="/">Go Home</a>
+`;
+
+return;
+
+}
+
+const q=questions[currentIndex];
+
+let html=`
+<p><b>Question ${currentIndex+1} of ${questions.length}</b></p>
+<p>${q.question}</p>
+`;
+
+q.options.forEach(option=>{
+
+html+=`<button class="option-btn">${option}</button>`;
+
+});
+
+html+=`<p id="result"></p>`;
+
+quizArea.innerHTML=html;
+
+const buttons=document.querySelectorAll(".option-btn");
+
+buttons.forEach(btn=>{
+btn.addEventListener("click",function(){
+checkAnswer(btn.innerText);
+});
+});
+
+}
+
+function checkAnswer(selected){
+
+const correctLetter = questions[currentIndex].answer.trim().toUpperCase();
+
+const options = questions[currentIndex].options;
+
+let correctOption = "";
+
+if(correctLetter==="A") correctOption = options[0];
+if(correctLetter==="B") correctOption = options[1];
+if(correctLetter==="C") correctOption = options[2];
+if(correctLetter==="D") correctOption = options[3];
+
+const chosen = selected.trim().toLowerCase();
+const correct = correctOption.trim().toLowerCase();
+
+const buttons=document.querySelectorAll(".option-btn");
+const result=document.getElementById("result");
+
+buttons.forEach(btn=>{
+
+btn.disabled=true;
+
+const text=btn.innerText.trim().toLowerCase();
+
+if(text===correct){
+btn.classList.add("correct");
+}
+
+if(text===chosen && chosen!==correct){
+btn.classList.add("wrong");
+}
+
+});
+
+if(chosen===correct){
+score++;
+result.innerHTML="Correct ✅";
+}else{
+result.innerHTML="Wrong ❌";
+}
+
+setTimeout(()=>{
+currentIndex++;
+showQuestion();
+},1200);
+
+}
+
+loadQuestions();
+
+</script>
+
+</body>
+</html>
